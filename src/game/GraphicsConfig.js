@@ -1,0 +1,180 @@
+import * as THREE from 'three';
+import { MAX_POINT_LIGHTS } from '../graphics/PointLightShadowManager.js';
+
+export const GRAPHICS_PRESETS = {
+  ultra: {
+    presetName: 'ultra',
+    renderDistance: 24,
+    ssao: true,
+    ssaoStrength: 0.92,
+    voxelAOStrength: 1.0,
+    shadows: true,
+    cloudShadows: true,
+    volumetricLight: true,
+    bounceGI: true,
+    contactShadows: true,
+    rainPuddles: true,
+    heldLight: true,
+    pointShadows: true,
+    waterReflection: true,
+    caustics: true,
+    bloom: true,
+    bloomIntensity: 0.25,
+    sunShafts: true,
+    volumetricClouds: true,
+    cloudCoverage: 0.48,
+    cloudSteps: 44,
+  },
+  high: {
+    presetName: 'high',
+    renderDistance: 16,
+    ssao: true,
+    ssaoStrength: 0.85,
+    voxelAOStrength: 1.0,
+    shadows: true,
+    cloudShadows: true,
+    volumetricLight: true,
+    bounceGI: true,
+    contactShadows: true,
+    rainPuddles: true,
+    heldLight: true,
+    pointShadows: true,
+    waterReflection: true,
+    caustics: true,
+    bloom: true,
+    bloomIntensity: 0.22,
+    sunShafts: true,
+    volumetricClouds: true,
+    cloudCoverage: 0.46,
+    cloudSteps: 36,
+  },
+  balanced: {
+    presetName: 'balanced',
+    renderDistance: 12,
+    ssao: false,
+    ssaoStrength: 0.65,
+    voxelAOStrength: 1.0,
+    shadows: true,
+    cloudShadows: true,
+    volumetricLight: false,
+    bounceGI: true,
+    contactShadows: false,
+    rainPuddles: true,
+    heldLight: true,
+    pointShadows: true,
+    waterReflection: true,
+    caustics: true,
+    bloom: true,
+    bloomIntensity: 0.20,
+    sunShafts: false,
+    volumetricClouds: true,
+    cloudCoverage: 0.45,
+    cloudSteps: 24,
+  },
+  fast: {
+    presetName: 'fast',
+    renderDistance: 8,
+    ssao: false,
+    ssaoStrength: 0.0,
+    voxelAOStrength: 0.95,
+    shadows: false,
+    cloudShadows: false,
+    volumetricLight: false,
+    bounceGI: false,
+    contactShadows: false,
+    rainPuddles: false,
+    heldLight: true,
+    pointShadows: false,
+    waterReflection: false,
+    caustics: false,
+    bloom: false,
+    bloomIntensity: 0.0,
+    sunShafts: false,
+    volumetricClouds: false,
+    cloudCoverage: 0.45,
+    cloudSteps: 14,
+  },
+};
+
+// Default Graphics Settings: Ultra (极致光影)
+export function createDefaultSettings() {
+  return {
+    ...GRAPHICS_PRESETS.ultra,
+    sensitivity: 1.0,
+    spawnPassiveMobs: false,
+    spawnHostileMobs: false,
+  };
+}
+
+export function createSharedUniforms(settings) {
+  return {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.6, 0.7, 0.3).normalize() },
+    uLightDir: { value: new THREE.Vector3(0.6, 0.7, 0.3).normalize() },
+    uSunColor: { value: new THREE.Color(2.10, 1.94, 1.66) },
+    uAmbientColor: { value: new THREE.Color(0.16, 0.28, 0.48) },
+    uFogColor: { value: new THREE.Color(0.42, 0.64, 0.88) },
+    uFogNear: { value: 260.0 },
+    uFogFar: { value: 376.0 },
+    uDayFactor: { value: 1.0 },
+    uSunsetFactor: { value: 0.0 },
+    uRainFactor: { value: 0.0 },
+    uVoxelAOStrength: { value: settings.voxelAOStrength },
+    uCausticsEnabled: { value: settings.caustics ? 1.0 : 0.0 },
+    uClipPlane: { value: new THREE.Vector4(0, 1, 0, 100000) },
+    uShadowMap: { value: null },
+    uShadowMatrix: { value: new THREE.Matrix4() },
+    uShadowMapFar: { value: null },
+    uShadowMatrixFar: { value: new THREE.Matrix4() },
+    uShadowEnabled: { value: settings.shadows ? 1.0 : 0.0 },
+    uShadowBias: { value: 0.0014 },
+    uWeatherMap: { value: null },
+    uCloudShape3D: { value: null },
+    uCloudDetail3D: { value: null },
+    uCloudShadowsEnabled: { value: settings.cloudShadows ? 1.0 : 0.0 },
+    uBounceGIEnabled: { value: settings.bounceGI ? 1.0 : 0.0 },
+    uContactShadowsEnabled: { value: settings.contactShadows ? 1.0 : 0.0 },
+    uVolumetricLightEnabled: { value: settings.volumetricLight ? 1.0 : 0.0 },
+    uRainPuddlesEnabled: { value: settings.rainPuddles ? 1.0 : 0.0 },
+    uHeldLightEnabled: { value: settings.heldLight ? 1.0 : 0.0 },
+    uHeldLightPos: { value: new THREE.Vector3() },
+    uHeldLightColor: { value: new THREE.Vector3(0, 0, 0) },
+    uPointShadowsEnabled: { value: settings.pointShadows ? 1.0 : 0.0 },
+    uVoxelGrid3D: { value: null },
+    uVoxelGridOrigin: { value: new THREE.Vector3(0, 0, 0) },
+    uPointLightsPos: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uPointLightsCol: { value: Array.from({ length: MAX_POINT_LIGHTS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uPointLightsWeight: { value: new Float32Array(MAX_POINT_LIGHTS) },
+    uPointLightCount: { value: 0 },
+    uReflectionMap: { value: null },
+    uSceneColorMap: { value: null },
+    uSceneDepthMap: { value: null },
+    uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+    uCameraNear: { value: 0.1 },
+    uCameraFar: { value: 1300 },
+    uWorldCameraPos: { value: new THREE.Vector3() },
+    uPlanarReflectionEnabled: { value: settings.waterReflection ? 1.0 : 0.0 },
+    uCameraUnderwater: { value: 0.0 },
+    uVolumetricClouds: { value: settings.volumetricClouds ? 1.0 : 0.0 },
+    uCloudCoverage: { value: settings.cloudCoverage },
+    uCloudSteps: { value: settings.cloudSteps },
+    uIsReflectionPass: { value: 0.0 },
+    uPlayerPos: { value: new THREE.Vector3() },
+    uRipples: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, -100, 0)) },
+  };
+}
+
+export function syncShaderSettingsUniforms(uniforms, settings) {
+  uniforms.uVoxelAOStrength.value = settings.voxelAOStrength;
+  uniforms.uCausticsEnabled.value = settings.caustics ? 1.0 : 0.0;
+  uniforms.uVolumetricClouds.value = settings.volumetricClouds ? 1.0 : 0.0;
+  uniforms.uCloudCoverage.value = settings.cloudCoverage;
+  uniforms.uCloudSteps.value = settings.cloudSteps;
+  uniforms.uCloudShadowsEnabled.value = settings.cloudShadows ? 1.0 : 0.0;
+  uniforms.uBounceGIEnabled.value = settings.bounceGI ? 1.0 : 0.0;
+  uniforms.uContactShadowsEnabled.value = settings.contactShadows ? 1.0 : 0.0;
+  uniforms.uVolumetricLightEnabled.value = settings.volumetricLight ? 1.0 : 0.0;
+  uniforms.uRainPuddlesEnabled.value = settings.rainPuddles ? 1.0 : 0.0;
+  uniforms.uHeldLightEnabled.value = settings.heldLight ? 1.0 : 0.0;
+  uniforms.uPointShadowsEnabled.value = settings.pointShadows ? 1.0 : 0.0;
+}

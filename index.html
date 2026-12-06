@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxelCraft Web — 我的世界高画质光影网页版</title>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Start / Title Screen -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="start-card">
+      <div class="logo-badge">WEBGL2 PBR SHADERS</div>
+      <h1 class="game-title">VOXEL<span>CRAFT</span></h1>
+      <p class="game-subtitle">我的世界网页光影版 · 实时水面反射 · SSAO &amp; 体素 AO · 软阴影 · 完整生存创造</p>
+
+      <div class="start-tabs" role="tablist">
+        <button id="start-tab-play" class="start-tab-btn active" type="button" data-start-tab="play">🌍 开始游戏</button>
+        <button id="start-tab-controls" class="start-tab-btn" type="button" data-start-tab="controls">⌨️ 操作说明</button>
+      </div>
+
+      <div id="start-view-play" class="start-view">
+        <div class="start-form">
+          <div class="form-row">
+            <label for="start-map">世界地图 (Map)</label>
+            <select id="start-map">
+              <option value="bjtu_campus" selected>北京交通大学 · 北京校区（1:1 真实测绘还原 · 含东校区与周边街道）</option>
+              <option value="procedural">标准随机世界（Procedural · 无限生物群系）</option>
+            </select>
+          </div>
+          <div class="form-row two-col" id="seed-row">
+            <div>
+              <label for="seed-input">世界种子 (Seed)</label>
+              <input id="seed-input" type="text" value="BJTU-Beijing-1896" maxlength="24" />
+            </div>
+            <div>
+              <label for="start-gamemode">游戏模式</label>
+              <select id="start-gamemode">
+                <option value="creative" selected>创造模式 (Creative · 推荐游览)</option>
+                <option value="survival">生存模式 (Survival)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row two-col">
+            <div>
+              <label for="start-preset">光影预设</label>
+              <select id="start-preset">
+                <option value="ultra" selected>极致光影 (Ultra · 24区块)</option>
+                <option value="high">高画质 (High · 16区块)</option>
+                <option value="balanced">平衡 (Balanced · 12区块)</option>
+                <option value="fast">流畅 (Fast · 8区块)</option>
+              </select>
+            </div>
+            <div class="start-dist-wrap">
+              <label for="start-dist">初始视野距离：<b id="val-start-dist" style="color:#7ee7ff">24 区块 (384米)</b></label>
+              <input id="start-dist" type="range" min="6" max="32" step="1" value="24" style="padding:0;accent-color:#38bdf8;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="start-actions primary-actions">
+          <button id="btn-play-continue" class="btn-primary hidden" type="button">继续上次存档</button>
+          <button id="btn-play-new" class="btn-primary" type="button">开始新世界</button>
+        </div>
+        <div class="start-actions secondary-actions">
+          <button id="btn-open-static-viewer" class="btn-accent" type="button">📐 静态 3D 查看与导出</button>
+          <button id="btn-start-to-controls" class="btn-secondary" type="button">⌨️ 查看操作按键</button>
+        </div>
+      </div>
+
+      <div id="start-view-controls" class="start-view hidden">
+        <div class="controls-category-grid">
+          <div class="controls-group">
+            <div class="controls-group-title">🏃 移动与视角</div>
+            <div class="controls-list">
+              <div><kbd>W A S D</kbd> 移动</div>
+              <div><kbd>Space</kbd> 跳跃 / 双击飞行</div>
+              <div><kbd>Shift</kbd> 潜行防坠落 / 下降</div>
+              <div><kbd>Ctrl</kbd> 疾跑</div>
+              <div><kbd>F5</kbd> / <kbd>V</kbd> 切换人称视角</div>
+            </div>
+          </div>
+          <div class="controls-group">
+            <div class="controls-group-title">⛏️ 建造与交互</div>
+            <div class="controls-list">
+              <div><kbd>左键</kbd> 挖掘 / 攻击</div>
+              <div><kbd>右键</kbd> 放置 / 交互 / 进食</div>
+              <div><kbd>中键</kbd> 拾取目标方块</div>
+              <div><kbd>E</kbd> 背包与合成</div>
+              <div><kbd>1-9</kbd> / 滚轮 切换物品</div>
+            </div>
+          </div>
+          <div class="controls-group">
+            <div class="controls-group-title">⚙️ 系统与指令</div>
+            <div class="controls-list">
+              <div><kbd>Esc</kbd> 暂停菜单 / 返回主界面</div>
+              <div><kbd>O</kbd> 快捷光影设置</div>
+              <div><kbd>F3</kbd> 调试信息</div>
+              <div><kbd>G</kbd> 生存/创造切换</div>
+              <div><kbd>T</kbd> / <kbd>/</kbd> 指令聊天 · <kbd>[</kbd><kbd>]</kbd> 调视距</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Crosshair & Mining ring -->
+    <div id="crosshair">
+      <div class="ch-h"></div>
+      <div class="ch-v"></div>
+      <svg id="mine-ring" viewBox="0 0 36 36" class="hidden">
+        <circle cx="18" cy="18" r="15" class="mine-bg" />
+        <circle cx="18" cy="18" r="15" class="mine-fg" id="mine-fg" />
+      </svg>
+    </div>
+
+    <!-- Top-left F3 Debug Overlay -->
+    <div id="debug-panel" class="hidden"></div>
+
+    <!-- Top-right Minimap & Quick Status -->
+    <div id="top-right-hud">
+      <div class="minimap-wrap">
+        <canvas id="minimap-canvas" width="128" height="128"></canvas>
+        <div class="minimap-n">N</div>
+      </div>
+      <div class="status-pills">
+        <span id="pill-fps">60 FPS</span>
+        <span id="pill-mode">生存</span>
+        <span id="pill-time">09:30</span>
+      </div>
+      <div id="pill-zone" class="zone-pill hidden">📍 北京交通大学 · 南门广场</div>
+      <div class="quick-hint"><kbd>Esc</kbd> 菜单 · <kbd>O</kbd> 光影 · <kbd>V</kbd> 视角 · <kbd>E</kbd> 背包</div>
+    </div>
+
+    <!-- Toast Notifications & Chat Log -->
+    <div id="chat-log"></div>
+    <div id="chat-input-wrap" class="hidden">
+      <input id="chat-input" type="text" placeholder="输入指令，如 /time set sunset | /weather rain | /gamemode creative | /give diamond 16" />
+    </div>
+
+    <!-- Bottom Vitals + Hotbar -->
+    <div id="bottom-hud">
+      <div id="held-item-name"></div>
+      <div id="vitals-row">
+        <div id="hearts-bar" class="vital-bar"></div>
+        <div id="right-vitals">
+          <div id="oxygen-bar" class="vital-bar hidden"></div>
+          <div id="hunger-bar" class="vital-bar"></div>
+        </div>
+      </div>
+      <div id="xp-bar-wrap">
+        <div id="xp-bar-fill"></div>
+        <span id="xp-level">1</span>
+      </div>
+      <div id="hotbar"></div>
+    </div>
+  </div>
+
+  <!-- Inventory / Crafting / Creative Modal -->
+  <div id="inventory-modal" class="modal-backdrop hidden">
+    <div class="modal-panel inventory-panel">
+      <div class="modal-header">
+        <h2 id="inv-title">背包与合成</h2>
+        <div class="inv-tabs">
+          <button id="tab-craft" class="tab-btn active">合成与背包</button>
+          <button id="tab-creative" class="tab-btn">创造方块库</button>
+        </div>
+        <button class="btn-close" id="btn-close-inv">✕</button>
+      </div>
+
+      <div id="inv-craft-view" class="inv-body">
+        <div class="craft-layout">
+          <!-- Left: Recipe Book -->
+          <div class="recipe-book">
+            <div class="section-label">快捷合成配方书（点击直接合成）</div>
+            <div id="recipe-list" class="recipe-list"></div>
+          </div>
+
+          <!-- Right: Manual Crafting Grid + Player Inventory -->
+          <div class="inv-main-col">
+            <div class="craft-station">
+              <div>
+                <div class="section-label" id="craft-grid-label">合成栏 (2×2)</div>
+                <div id="craft-grid" class="slot-grid grid-2"></div>
+              </div>
+              <div class="craft-arrow">➜</div>
+              <div>
+                <div class="section-label">产物</div>
+                <div id="craft-output" class="slot output-slot"></div>
+              </div>
+            </div>
+
+            <div class="section-label">主背包</div>
+            <div id="inv-backpack" class="slot-grid grid-9"></div>
+
+            <div class="section-label">快捷栏 (1-9)</div>
+            <div id="inv-hotbar" class="slot-grid grid-9"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="inv-creative-view" class="inv-body hidden">
+        <div class="section-label">点击任意方块或工具即可获取一组（64个）放入背包</div>
+        <div id="creative-grid" class="creative-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Furnace Modal -->
+  <div id="furnace-modal" class="modal-backdrop hidden">
+    <div class="modal-panel furnace-panel">
+      <div class="modal-header">
+        <h2>熔炉冶炼</h2>
+        <button class="btn-close" id="btn-close-furnace">✕</button>
+      </div>
+      <div class="furnace-body">
+        <div class="furnace-station">
+          <div class="furnace-col">
+            <div class="section-label">原料（矿石/沙子/原石/生肉）</div>
+            <div id="furnace-input" class="slot"></div>
+            <div class="furnace-flame-wrap">
+              <div id="furnace-flame-fill" class="furnace-flame-fill">🔥</div>
+            </div>
+            <div class="section-label">燃料（煤炭/木板/原木）</div>
+            <div id="furnace-fuel" class="slot"></div>
+          </div>
+          <div class="furnace-progress-wrap">
+            <div class="furnace-progress-bar">
+              <div id="furnace-progress-fill"></div>
+            </div>
+            <span class="furnace-arrow">➜</span>
+          </div>
+          <div class="furnace-col">
+            <div class="section-label">产物</div>
+            <div id="furnace-output" class="slot output-slot"></div>
+          </div>
+        </div>
+
+        <div class="section-label">点击下方物品放入熔炉或取出</div>
+        <div id="furnace-inv-grid" class="slot-grid grid-9"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game Pause Menu Modal -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-panel pause-panel">
+      <div class="pause-header">
+        <div class="pause-badge">GAME PAUSED</div>
+        <h2>游戏已暂停</h2>
+        <div id="pause-world-name" class="pause-world-name">北京交通大学（北京校区）</div>
+        <div id="pause-world-meta" class="pause-meta">创造模式 · 第一人称</div>
+      </div>
+
+      <div class="pause-stack">
+        <button id="btn-pause-resume" class="btn-primary full-width" type="button">▶ 继续游戏</button>
+        <button id="btn-pause-settings" class="btn-secondary full-width" type="button">⚙️ 游戏与光影设置</button>
+
+        <div class="pause-row">
+          <button id="btn-pause-gamemode" class="btn-secondary" type="button">🎮 切换 生存/创造</button>
+          <button id="btn-pause-camera" class="btn-secondary" type="button">🎥 切换人称视角</button>
+        </div>
+
+        <div id="pause-campus-wrap" class="campus-teleport-wrap hidden">
+          <div class="section-label" style="margin-top:0;">📍 校园地标快速传送</div>
+          <div class="campus-tp-row">
+            <select id="pause-landmark-select"></select>
+            <button id="btn-pause-tp" class="btn-secondary" type="button">传送</button>
+          </div>
+        </div>
+
+        <div class="pause-row">
+          <button id="btn-pause-save" class="btn-secondary" type="button">💾 立即保存世界</button>
+          <button id="btn-pause-static-viewer" class="btn-accent" type="button">📐 3D 测绘查看器</button>
+        </div>
+
+        <div class="pause-divider"></div>
+
+        <button id="btn-return-main-menu" class="btn-exit-title full-width" type="button">🏠 保存并返回主界面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categorized Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-panel settings-panel">
+      <div class="modal-header settings-header">
+        <button class="btn-close" id="btn-settings-back-pause" type="button">← 暂停菜单</button>
+        <h2>游戏设置</h2>
+        <button class="btn-primary btn-sm" id="btn-close-settings" type="button">▶ 继续游戏</button>
+      </div>
+
+      <div class="settings-layout">
+        <nav class="settings-nav" role="tablist" aria-label="设置分类">
+          <button class="settings-nav-btn active" type="button" data-settings-tab="graphics">✨ 画质与光影</button>
+          <button class="settings-nav-btn" type="button" data-settings-tab="world">🌍 世界与环境</button>
+          <button class="settings-nav-btn" type="button" data-settings-tab="controls">🎮 控制与音频</button>
+          <button class="settings-nav-btn" type="button" data-settings-tab="saves">💾 存档与工具</button>
+        </nav>
+
+        <div class="settings-content">
+          <!-- Tab 1: Graphics & Shaders -->
+          <div id="settings-pane-graphics" class="settings-pane">
+            <div class="settings-group">
+              <div class="settings-group-title">画质预设</div>
+              <div class="preset-pills">
+                <button class="preset-btn" type="button" data-preset="ultra">极致</button>
+                <button class="preset-btn" type="button" data-preset="high">高画质</button>
+                <button class="preset-btn" type="button" data-preset="balanced">平衡</button>
+                <button class="preset-btn" type="button" data-preset="fast">流畅</button>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">基础显示</div>
+              <label class="slider-row">
+                <span>视距区块 (超远 LOD 最高 32) <b id="val-dist">16</b></span>
+                <input type="range" id="opt-dist" min="6" max="32" step="1" value="16" />
+              </label>
+              <label class="slider-row">
+                <span>视场角 (FOV) <b id="val-fov">72°</b></span>
+                <input type="range" id="opt-fov" min="55" max="100" step="1" value="72" />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">阴影与环境光遮蔽</div>
+              <label class="toggle-row">
+                <span>双级联实时软阴影 (Dual-CSM Shadows)</span>
+                <input type="checkbox" id="opt-shadows" checked />
+              </label>
+              <label class="toggle-row">
+                <span>屏幕空间环境光遮蔽 (SSAO)</span>
+                <input type="checkbox" id="opt-ssao" checked />
+              </label>
+              <label class="slider-row">
+                <span>SSAO 强度 <b id="val-ssao">0.85</b></span>
+                <input type="range" id="opt-ssao-str" min="0" max="1.6" step="0.05" value="0.85" />
+              </label>
+              <label class="slider-row">
+                <span>体素角落 AO 强度 <b id="val-vao">1.00</b></span>
+                <input type="range" id="opt-vao-str" min="0" max="1.3" step="0.05" value="1.0" />
+              </label>
+              <label class="toggle-row">
+                <span>间接光反弹 &amp; 微接触阴影 (Bounce GI + Contact)</span>
+                <input type="checkbox" id="opt-contact-gi" checked />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">动态光源</div>
+              <label class="toggle-row">
+                <span>手持动态点光源 (Handheld Dynamic Light)</span>
+                <input type="checkbox" id="opt-held-light" checked />
+              </label>
+              <label class="toggle-row">
+                <span>人造光源实时 3D 阴影 (火把 / 荧石 / 路灯)</span>
+                <input type="checkbox" id="opt-point-shadows" checked />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">水面与后期特效</div>
+              <label class="toggle-row">
+                <span>0.75× 高清水面反射 + 雨天积水倒影</span>
+                <input type="checkbox" id="opt-reflection" checked />
+              </label>
+              <label class="toggle-row">
+                <span>水下焦散光纹 (Underwater Caustics)</span>
+                <input type="checkbox" id="opt-caustics" checked />
+              </label>
+              <label class="toggle-row">
+                <span>HDR 泛光 (Bloom)</span>
+                <input type="checkbox" id="opt-bloom" checked />
+              </label>
+              <label class="toggle-row">
+                <span>丁达尔太阳光束 (Sun Shafts)</span>
+                <input type="checkbox" id="opt-shafts" checked />
+              </label>
+              <label class="toggle-row">
+                <span>真 3D 体积光柱 / 丁达尔雾效 (Volumetric Light)</span>
+                <input type="checkbox" id="opt-vol-light" checked />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">天空与体积云</div>
+              <label class="toggle-row">
+                <span>动态云影投射 (Cloud Shadows)</span>
+                <input type="checkbox" id="opt-cloud-shadows" checked />
+              </label>
+              <label class="toggle-row">
+                <span>光线步进体积云 (Volumetric Clouds)</span>
+                <input type="checkbox" id="opt-vol-clouds" checked />
+              </label>
+              <label class="slider-row">
+                <span>体积云云量 <b id="val-cloud-cov">46%</b></span>
+                <input type="range" id="opt-cloud-cov" min="0.2" max="0.82" step="0.02" value="0.46" />
+              </label>
+              <label class="slider-row">
+                <span>体积云采样精度 <b id="val-cloud-steps">32</b></span>
+                <input type="range" id="opt-cloud-steps" min="12" max="44" step="2" value="32" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 2: World & Environment -->
+          <div id="settings-pane-world" class="settings-pane hidden">
+            <div class="settings-group">
+              <div class="settings-group-title">时间与昼夜</div>
+              <div class="preset-pills">
+                <button class="time-btn" type="button" data-time="dawn">黎明</button>
+                <button class="time-btn" type="button" data-time="day">正午</button>
+                <button class="time-btn" type="button" data-time="sunset">黄昏</button>
+                <button class="time-btn" type="button" data-time="night">午夜</button>
+              </div>
+              <label class="slider-row">
+                <span>当前时间 <b id="val-time">09:30</b></span>
+                <input type="range" id="opt-time" min="0" max="1" step="0.005" value="0.34" />
+              </label>
+              <label class="slider-row">
+                <span>时间流逝速率 <b id="val-time-speed">1.0× (7.0分/日)</b></span>
+                <input type="range" id="opt-time-speed" min="0" max="30" step="0.25" value="1" />
+              </label>
+              <div class="preset-pills">
+                <button class="time-speed-btn" type="button" data-speed="0.25">0.25×</button>
+                <button class="time-speed-btn" type="button" data-speed="1">1× 正常</button>
+                <button class="time-speed-btn" type="button" data-speed="4">4× 加速</button>
+                <button class="time-speed-btn" type="button" data-speed="12">12× 极速</button>
+                <button class="time-speed-btn" type="button" data-speed="30">30× 延时</button>
+              </div>
+              <label class="toggle-row">
+                <span>冻结昼夜流逝</span>
+                <input type="checkbox" id="opt-freeze-time" />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">天气</div>
+              <label class="toggle-row">
+                <span>降雨天气（雨滴 + 湿滑地面反射）</span>
+                <input type="checkbox" id="opt-rain" />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">生物与怪物生成</div>
+              <label class="toggle-row">
+                <span>允许生成敌对怪物（夜晚僵尸）</span>
+                <input type="checkbox" id="opt-spawn-hostile" />
+              </label>
+              <label class="toggle-row">
+                <span>允许生成野生生物（小猪 / 绵羊 / 奶牛）</span>
+                <input type="checkbox" id="opt-spawn-passive" />
+              </label>
+            </div>
+
+            <div id="campus-teleport-wrap" class="settings-group hidden">
+              <div class="settings-group-title">📍 校园地标快速传送</div>
+              <div class="campus-tp-row">
+                <select id="opt-landmark"></select>
+                <button id="btn-tp-landmark" class="btn-secondary" type="button">传送</button>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">玩法与视角</div>
+              <div class="settings-actions">
+                <button id="btn-toggle-gamemode" class="btn-secondary" type="button">🎮 切换 生存 / 创造</button>
+                <button id="btn-toggle-camera" class="btn-secondary" type="button">🎥 切换人称视角 (F5/V)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Controls & Audio -->
+          <div id="settings-pane-controls" class="settings-pane hidden">
+            <div class="settings-group">
+              <div class="settings-group-title">操作灵敏度</div>
+              <label class="slider-row">
+                <span>鼠标灵敏度 <b id="val-sens">1.0</b></span>
+                <input type="range" id="opt-sens" min="0.3" max="2.5" step="0.1" value="1.0" />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">音频</div>
+              <label class="toggle-row">
+                <span>静音全部音效</span>
+                <input type="checkbox" id="opt-mute" />
+              </label>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">按键一览</div>
+              <div class="controls-category-grid compact">
+                <div class="controls-group">
+                  <div class="controls-group-title">🏃 移动与视角</div>
+                  <div class="controls-list">
+                    <div><kbd>W A S D</kbd> 移动</div>
+                    <div><kbd>Space</kbd> 跳跃 / 双击飞行</div>
+                    <div><kbd>Shift</kbd> 潜行 / 飞行下降</div>
+                    <div><kbd>Ctrl</kbd> 疾跑</div>
+                    <div><kbd>F5</kbd> / <kbd>V</kbd> 切换人称</div>
+                  </div>
+                </div>
+                <div class="controls-group">
+                  <div class="controls-group-title">⛏️ 建造与交互</div>
+                  <div class="controls-list">
+                    <div><kbd>左键</kbd> 挖掘 / 攻击</div>
+                    <div><kbd>右键</kbd> 放置 / 交互 / 进食</div>
+                    <div><kbd>中键</kbd> 拾取目标方块</div>
+                    <div><kbd>E</kbd> 背包与合成</div>
+                    <div><kbd>1-9</kbd> / 滚轮 切换物品</div>
+                  </div>
+                </div>
+                <div class="controls-group">
+                  <div class="controls-group-title">⚙️ 系统与指令</div>
+                  <div class="controls-list">
+                    <div><kbd>Esc</kbd> 暂停菜单</div>
+                    <div><kbd>O</kbd> 快捷光影设置</div>
+                    <div><kbd>F3</kbd> 调试信息</div>
+                    <div><kbd>G</kbd> 生存/创造切换</div>
+                    <div><kbd>T</kbd> / <kbd>/</kbd> 指令 · <kbd>[</kbd><kbd>]</kbd> 视距</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Saves & Tools -->
+          <div id="settings-pane-saves" class="settings-pane hidden">
+            <div class="save-info-card">
+              <div class="save-info-title" id="settings-save-map">当前世界</div>
+              <div class="save-info-meta" id="settings-save-info">种子：-- · 已修改方块：0</div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">本地存档与导入导出</div>
+              <div class="settings-actions">
+                <button id="btn-save-world" class="btn-primary full-span" type="button">💾 立即保存世界</button>
+                <button id="btn-export-world" class="btn-secondary" type="button">📤 导出存档 (.json)</button>
+                <button id="btn-import-world" class="btn-secondary" type="button">📥 导入存档 (.json)</button>
+              </div>
+              <input type="file" id="input-import-world" accept=".json,application/json" class="hidden" />
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-title">测绘与导出工具</div>
+              <button id="btn-settings-static-viewer" class="btn-accent full-width" type="button">📐 区域 3D 导出与静态查看</button>
+            </div>
+
+            <div class="settings-group danger-group">
+              <div class="settings-group-title">世界退出与重置</div>
+              <div class="settings-actions">
+                <button id="btn-settings-return-title" class="btn-exit-title full-span" type="button">🏠 保存并返回主界面</button>
+                <button id="btn-reset-world" class="btn-danger full-span" type="button">🗑 重置当前地图存档</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating cursor held item during inventory drag/click -->
+  <div id="cursor-item" class="hidden"></div>
+
+  <!-- Interactive Static 3D Scene Viewer & Multi-Time Renderer Studio -->
+  <div id="static-viewer-overlay" class="static-viewer-overlay hidden">
+    <aside id="static-viewer-panel" class="static-viewer-panel">
+      <div class="sv-header">
+        <div>
+          <h2>📐 静态 3D 测绘查看器</h2>
+          <p id="sv-stats" class="sv-sub">等待生成三维场景...</p>
+        </div>
+        <button id="btn-sv-close" class="btn-close">✕ 返回</button>
+      </div>
+
+      <div id="sv-progress-wrap" class="sv-progress-wrap hidden">
+        <div class="sv-progress-bar"><div id="sv-progress-fill"></div></div>
+        <span id="sv-progress-text">正在生成...</span>
+      </div>
+
+      <div class="sv-section">
+        <div class="section-label">1. 指定坐标范围与精度</div>
+        <select id="sv-preset" class="sv-select"></select>
+        <div class="sv-coords-grid">
+          <label>X 最小 <input id="sv-minx" type="number" step="10" value="-110" /></label>
+          <label>X 最大 <input id="sv-maxx" type="number" step="10" value="240" /></label>
+          <label>Z 最小 <input id="sv-minz" type="number" step="10" value="-110" /></label>
+          <label>Z 最大 <input id="sv-maxz" type="number" step="10" value="110" /></label>
+        </div>
+        <div class="sv-res-row">
+          <select id="sv-res-mode" class="sv-select">
+            <option value="auto" selected>精度：自动推荐</option>
+            <option value="1m">1m 全精度逐方块（细节最全）</option>
+            <option value="2m">2m 建筑精细概览（中等范围）</option>
+            <option value="4m">4m 全校区全景快速（1.1km 秒出）</option>
+          </select>
+          <button id="btn-sv-build" class="btn-primary">生成 3D</button>
+        </div>
+      </div>
+
+      <div class="sv-section">
+        <div class="section-label">2. 机位视角与测绘投影</div>
+        <div class="sv-btn-grid">
+          <button class="sv-chip" data-cam="iso">等轴测鸟瞰</button>
+          <button class="sv-chip" data-cam="top">正北俯视测绘</button>
+          <button class="sv-chip" data-cam="se">东南鸟瞰</button>
+          <button class="sv-chip" data-cam="sw">西南鸟瞰</button>
+          <button class="sv-chip" data-cam="eye_south">南向平视</button>
+          <button class="sv-chip" data-cam="eye_east">东向平视</button>
+        </div>
+        <div class="sv-toggles">
+          <label class="toggle-row"><span>测绘长焦正交感 (18°)</span><input type="checkbox" id="sv-opt-telephoto" /></label>
+          <label class="toggle-row"><span>100m 测绘坐标网格</span><input type="checkbox" id="sv-opt-grid" checked /></label>
+          <label class="toggle-row"><span>实时建筑阴影</span><input type="checkbox" id="sv-opt-shadows" checked /></label>
+        </div>
+      </div>
+
+      <div class="sv-section">
+        <div class="section-label">3. 不同时段实时光影 (<b id="sv-time-label">08:24</b>)</div>
+        <div class="sv-btn-grid five-col">
+          <button class="sv-chip" data-sv-time="0.255">黎明</button>
+          <button class="sv-chip" data-sv-time="0.35">上午</button>
+          <button class="sv-chip" data-sv-time="0.48">正午</button>
+          <button class="sv-chip" data-sv-time="0.742">黄昏</button>
+          <button class="sv-chip" data-sv-time="0.02">夜晚</button>
+        </div>
+        <input id="sv-time-slider" type="range" min="0" max="1" step="0.005" value="0.35" class="sv-slider" />
+        <label class="toggle-row"><span>降雨天气与湿滑反射</span><input type="checkbox" id="sv-opt-rain" /></label>
+      </div>
+
+      <div class="sv-section sv-export-actions">
+        <div class="section-label">4. 导出 3D 渲染图与模型</div>
+        <button id="btn-sv-export-png" class="btn-primary">📸 导出当前 3D 渲染图 (1920×1080)</button>
+        <button id="btn-sv-export-4time" class="btn-accent">🎨 导出 4 时段对比大图 (黎明/正午/黄昏/夜晚)</button>
+        <div class="sv-export-row">
+          <button id="btn-sv-export-obj" class="btn-secondary">📦 导出 .obj 模型</button>
+          <button id="btn-sv-save-preset" class="btn-secondary">💾 设为默认静态视图</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sv-bottom-hint">
+      🖱️ 左键拖拽：360°旋转视角 · 右键 / Shift+左键：自由平移 · 滚轮：缩放 · 双击画布：复位中心 · WASD/QE：漫游平移
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
